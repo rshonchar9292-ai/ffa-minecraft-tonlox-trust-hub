@@ -223,6 +223,7 @@ numberControl(movement, "SpeedValue", "Speed value", "Requested speed / studs pe
 toggle(movement, "NoclipEnabled", "Noclip", "UI only / gameplay module not connected.")
 
 local visual = section("Visual")
+toggle(visual, "SwingAnimationEnabled", "Swing Animation", "Sword swing animation / module not connected.")
 toggle(visual, "TargetESPEnabled", "Target ESP", "Highlight selected target when connected.")
 toggle(visual, "ESPEnabled", "ESP", "UI only / gameplay module not connected.")
 choice(visual, "ESPStyle", "ESP style", "Click to cycle drawing style.", {"Box", "Highlight", "Both"})
