@@ -1,5 +1,5 @@
 -- TRUST HUB loader. Downloads the fixed source revision below.
-local REVISION = "6e4ddb93a057aeab4ffd57039a73651b51d57b36"
+local REVISION = "dbf0298f12d76389cb486aac1d32ef8a31b63566"
 local BASE = "https://raw.githubusercontent.com/rshonchar9292-ai/ffa-minecraft-tonlox-trust-hub/" .. REVISION .. "/"
 assert(type(loadstring) == "function", "This loader requires a client environment with loadstring and HTTP support")
 
