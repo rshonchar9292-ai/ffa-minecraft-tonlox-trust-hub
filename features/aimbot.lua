@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 
+local nativeRaycast = workspace.Raycast
 local Aim = {}
 local defaults = {
     AimbotEnabled = false, AimbotFOV = 120, AimbotSmoothness = 5,
@@ -95,7 +96,7 @@ function Aim.Bind(gui)
         local excluded = {camera}
         if player.Character then table.insert(excluded, player.Character) end
         params.FilterDescendantsInstances = excluded
-        local hit = workspace:Raycast(camera.CFrame.Position, position - camera.CFrame.Position, params)
+        local hit = nativeRaycast(workspace, camera.CFrame.Position, position - camera.CFrame.Position, params)
         return not hit or hit.Instance:IsDescendantOf(character)
     end
     local function selectTarget(camera, center, radius)
@@ -167,7 +168,7 @@ function Aim.Bind(gui)
         controllers[gui] = nil
     end
     listen(gui.Destroying, stop)
-    RunService:BindToRenderStep(renderName, Enum.RenderPriority.Camera.Value + 1, render)
+    RunService:BindToRenderStep(renderName, Enum.RenderPriority.Camera.Value + 2, render)
     local controller = {Destroy = stop}
     controllers[gui] = controller
     return controller
