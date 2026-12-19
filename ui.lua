@@ -6,7 +6,7 @@ local parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 local previous = parent:FindFirstChild("TrustHub")
 if previous then previous:Destroy() end
 
-local config = {key = Enum.KeyCode.RightShift, animations = true}
+local config = {key = Enum.KeyCode.F4, animations = true}
 local accent = Color3.fromRGB(139, 112, 255)
 local colors = {bg = Color3.fromRGB(16, 18, 26), card = Color3.fromRGB(25, 28, 40),
     text = Color3.fromRGB(238, 240, 250), muted = Color3.fromRGB(144, 152, 176)}
