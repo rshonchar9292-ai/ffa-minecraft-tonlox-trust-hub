@@ -216,7 +216,7 @@ local function feature(container, key, title)
     }, container)
     make("UIListLayout", {Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder}, wrapper)
-    local header, switch = toggle(wrapper, key, title, title == "Aimbot" and "RMB: settings / see Module status" or "RMB: settings / gameplay module not connected")
+    local header, switch = toggle(wrapper, key, title, (title == "Aimbot" or title == "Silent Aim") and "RMB: settings / see Module status" or "RMB: settings / gameplay module not connected")
     header.LayoutOrder = 0
     local hitArea = make("TextButton", {
         Name = "OpenSettings", Text = "", BackgroundTransparency = 1,
@@ -275,14 +275,17 @@ toggle(aim, "AimbotShowFOV", "Show FOV", "Draw the selection circle when connect
 numberControl(aim, "AimbotMaxDistance", "Max distance", "Maximum target distance / studs.", 500, 50, 2000, 50)
 
 local silent = feature(combat, "SilentAimEnabled", "Silent Aim")
+local silentStatus = row(silent, "Module status", "Waiting for the Silent Aim module.")
 numberControl(silent, "SilentAimFOV", "FOV radius", "Selection radius / screen pixels.", 120, 10, 600, 10)
-numberControl(silent, "SilentAimHitChance", "Hit chance", "Requested hit chance / percent. Module pending.", 100, 0, 100, 5)
+numberControl(silent, "SilentAimHitChance", "Hit chance", "Requested hit chance / percent.", 100, 0, 100, 5)
 choice(silent, "SilentAimPart", "Target part", "Preferred body part.", {"Head", "HumanoidRootPart", "UpperTorso"})
 choice(silent, "SilentAimPriority", "Priority", "Target selection priority.", {"Crosshair", "Nearest", "Lowest health"})
-toggle(silent, "SilentAimTeamCheck", "Team check", "Skip teammates when connected.")
-toggle(silent, "SilentAimWallCheck", "Wall check", "Require clear line of sight.")
+toggle(silent, "SilentAimTeamCheck", "Team check", "Skip players on your team.", true)
+toggle(silent, "SilentAimWallCheck", "Wall check", "Skip targets behind walls.", true)
 toggle(silent, "SilentAimShowFOV", "Show FOV", "Draw selection circle when connected.")
 numberControl(silent, "SilentAimMaxDistance", "Max distance", "Maximum target distance / studs.", 500, 50, 2000, 50)
+
+numberControl(silent, "SilentAimUpdateRate", "Target update rate", "Target searches per second.", 10, 5, 30, 1)
 
 local movement = section("Movement")
 local speed = feature(movement, "SpeedEnabled", "Speed")
@@ -447,6 +450,24 @@ if aimModule and aimModule:IsA("ModuleScript") then
     if not ok then warn("Trust Hub Aimbot: " .. tostring(controller)) end
 else
     if statusText then statusText.Text = "Module not installed. A loader or ModuleScript setup is required." end
+end
+
+local silentModule = folder and folder:FindFirstChild("silent_aim")
+local silentStatusText
+for _, child in ipairs(silentStatus:GetChildren()) do
+    if child:IsA("TextLabel") and child.Text == "Waiting for the Silent Aim module." then silentStatusText = child end
+end
+gui:SetAttribute("SilentAimModuleStatus", "MissingModule")
+if silentModule and silentModule:IsA("ModuleScript") then
+    local ok, controller = pcall(function() return require(silentModule).Bind(gui) end)
+    gui:SetAttribute("SilentAimModuleStatus", ok and "Loaded" or "LoadError")
+    if silentStatusText then
+        silentStatusText.Text = ok and "Loaded. Close menu to activate."
+            or "Cannot load: executor APIs are required. Check Output."
+    end
+    if not ok then warn("Trust Hub Silent Aim: " .. tostring(controller)) end
+elseif silentStatusText then
+    silentStatusText.Text = "Module not installed. A compatible loader is required."
 end
 
 selectTab("Combat")
