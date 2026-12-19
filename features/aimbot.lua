@@ -40,12 +40,21 @@ function Aim.Bind(gui)
         return math.clamp(value, lo, hi)
     end
     local function reset() held = false; latched = false end
+    local keyCodes, mouseButtons = {}, {}
+    for _, item in ipairs(Enum.KeyCode:GetEnumItems()) do keyCodes[item.Name] = item end
+    for _, item in ipairs({Enum.UserInputType.MouseButton1, Enum.UserInputType.MouseButton2, Enum.UserInputType.MouseButton3}) do mouseButtons[item.Name] = item end
+    local function physicallyHeld()
+        local name = read("AimbotActivationKey")
+        if mouseButtons[name] then return UIS:IsMouseButtonPressed(mouseButtons[name]) end
+        if keyCodes[name] then return UIS:IsKeyDown(keyCodes[name]) end
+        return false
+    end
     local function matches(input)
         local name = read("AimbotActivationKey")
         return input.KeyCode.Name == name or input.UserInputType.Name == name
     end
     listen(UIS.InputBegan, function(input, processed)
-        if processed or not focused or UIS:GetFocusedTextBox() or gui:GetAttribute("MenuOpen")
+        if (processed and input.UserInputType == Enum.UserInputType.Keyboard) or not focused or UIS:GetFocusedTextBox() or gui:GetAttribute("MenuOpen")
             or read("AimbotEnabled") ~= true then return end
         if matches(input) then
             held = true
@@ -142,6 +151,7 @@ function Aim.Bind(gui)
         local radius = number("AimbotFOV", 10, 600)
         circle.Position = UDim2.fromOffset(center.X, center.Y)
         circle.Size = UDim2.fromOffset(radius * 2, radius * 2)
+        held = physicallyHeld()
         local activated = read("AimbotActivationMode") == "Toggle" and latched
             or read("AimbotActivationMode") ~= "Toggle" and held
         if not activated then return end
