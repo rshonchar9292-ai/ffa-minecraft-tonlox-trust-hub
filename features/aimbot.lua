@@ -10,7 +10,7 @@ local defaults = {
     AimbotEnabled = false, AimbotFOV = 120, AimbotSmoothness = 5,
     AimbotPart = "Head", AimbotPriority = "Crosshair",
     AimbotActivationKey = "MouseButton2", AimbotActivationMode = "Hold",
-    AimbotTeamCheck = false, AimbotWallCheck = false,
+    AimbotTeamCheck = true, AimbotWallCheck = true,
     AimbotShowFOV = false, AimbotMaxDistance = 500,
 }
 Aim.Attributes = defaults
