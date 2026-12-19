@@ -1,5 +1,5 @@
 -- TRUST HUB loader. Downloads the fixed source revision below.
-local REVISION = "47b6353b8648a9ab55ff315e9494717414c9de45"
+local REVISION = "6e4ddb93a057aeab4ffd57039a73651b51d57b36"
 local BASE = "https://raw.githubusercontent.com/rshonchar9292-ai/ffa-minecraft-tonlox-trust-hub/" .. REVISION .. "/"
 assert(type(loadstring) == "function", "This loader requires a client environment with loadstring and HTTP support")
 
@@ -17,7 +17,6 @@ local entries = {
     {"noclip", "Noclip", "NoclipEnabled"},
     {"anti_aim", "AntiAim", "AntiAimEnabled"},
     {"third_person", "ThirdPerson", "ThirdPersonEnabled"},
-    {"swing_animation", "SwingAnimation", "SwingAnimationEnabled"},
     {"esp", "ESP", "ESPEnabled"},
     {"tracers", "Tracers", "TracersEnabled"},
 }
