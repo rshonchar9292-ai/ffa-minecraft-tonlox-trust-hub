@@ -215,48 +215,6 @@ constructors.third_person = function(c)
     end, Enum.RenderPriority.Camera.Value + 1)
 end
 
-constructors.swing_animation = function(c)
-    c:defaults({SwingAnimationEnabled = false, SwingAnimationStyle = "Classic",
-        SwingAnimationDuration = 0.35, SwingAnimationStrength = 1})
-    local tool, activation, grip, age
-    local function restore()
-        if tool and tool.Parent and grip then tool.Grip = grip end
-        age = nil
-    end
-    local function detach()
-        restore()
-        if activation then activation:Disconnect(); activation = nil end
-        tool, grip = nil, nil
-    end
-    c:defer(detach)
-    c:render(function(dt)
-        local char = Local.Character
-        local nextTool = char and char:FindFirstChildOfClass("Tool")
-        if nextTool ~= tool then
-            detach()
-            tool = nextTool
-            if tool then
-                grip = tool.Grip
-                activation = c:on(tool.Activated, function()
-                    if c:enabled("SwingAnimationEnabled") and not c:enabled("MenuOpen") then age = 0 end
-                end)
-            end
-        end
-        if not c:enabled("SwingAnimationEnabled") then restore(); return end
-        if not tool or age == nil then return end
-        age += dt
-        local t = age / c:number("SwingAnimationDuration", 0.35, 0.1, 1)
-        if t >= 1 then restore(); return end
-        local a = math.sin(t * math.pi) * c:number("SwingAnimationStrength", 1, 0.25, 2)
-        local style, offset = c:read("SwingAnimationStyle"), CFrame.identity
-        if style == "Slash" then offset = CFrame.Angles(0, math.rad(65 * a), math.rad(-85 * a))
-        elseif style == "Stab" then offset = CFrame.new(0, 0, -0.8 * a)
-        elseif style == "Spin" then offset = CFrame.Angles(math.rad(15 * a), 0, t * math.pi * 2)
-        else offset = CFrame.Angles(math.rad(-75 * a), math.rad(25 * a), math.rad(-25 * a)) end
-        tool.Grip = grip * offset
-    end)
-end
-
 local function overlay(c, mode)
     local esp = mode == "esp"
     c:defaults({ESPEnabled = false, ESPStyle = "Box", ESPNames = false, ESPHealth = false,
@@ -353,7 +311,7 @@ end
 constructors.esp = function(c) overlay(c, "esp") end
 constructors.tracers = function(c) overlay(c, "tracers") end
 local statuses = {speed = "SpeedModuleStatus", noclip = "NoclipModuleStatus", anti_aim = "AntiAimModuleStatus",
-    third_person = "ThirdPersonModuleStatus", swing_animation = "SwingAnimationModuleStatus",
+    third_person = "ThirdPersonModuleStatus",
     esp = "ESPModuleStatus", tracers = "TracersModuleStatus"}
 function Runtime.BindFeature(gui, id)
     assert(Run:IsClient(), "Client runtime required")
