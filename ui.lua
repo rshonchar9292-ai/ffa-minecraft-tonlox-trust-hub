@@ -1,4 +1,4 @@
--- TRUST HUB | UI only. Run on the client.
+-- TRUST HUB | Run on the client using loader.lua or installed ModuleScripts.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
@@ -135,13 +135,13 @@ for index, name in ipairs({"Combat", "Visual", "Movement", "Settings"}) do
         BackgroundTransparency = 1, Visible = false}, content)
     local heading = label(page, name, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 32), 24)
     heading.Font = Enum.Font.GothamBold
-    label(page, name == "Settings" and "Make the interface yours." or "LMB: toggle / RMB: settings / UI only.",
+    label(page, name == "Settings" and "Make the interface yours." or "LMB: toggle / RMB: settings.",
         UDim2.fromOffset(0, 36), UDim2.new(1, 0, 0, 24), 12, colors.muted)
     tabs[name] = {button = nav, title = title, indicator = indicator, page = page}
     connect(nav.Activated, function() selectTab(name) end)
 end
 
--- These attributes hold menu state; gameplay modules are not connected.
+-- Feature modules read live settings from these attributes.
 local function section(name)
     local scroll = make("ScrollingFrame", {
         Name = "Controls", Position = UDim2.fromOffset(0, 76),
@@ -216,7 +216,7 @@ local function feature(container, key, title)
     }, container)
     make("UIListLayout", {Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder}, wrapper)
-    local header, switch = toggle(wrapper, key, title, (title == "Aimbot" or title == "Silent Aim") and "RMB: settings / see Module status" or "RMB: settings / gameplay module not connected")
+    local header, switch = toggle(wrapper, key, title, "RMB: settings / see Module status")
     header.LayoutOrder = 0
     local hitArea = make("TextButton", {
         Name = "OpenSettings", Text = "", BackgroundTransparency = 1,
@@ -241,6 +241,16 @@ local function feature(container, key, title)
     connect(gear.Activated, flip)
     -- LMB on the feature name also toggles its enabled state.
     connect(hitArea.Activated, function() gui:SetAttribute(key, not gui:GetAttribute(key)) end)
+    local statusKey = title:gsub(" ", "") .. "ModuleStatus"
+    gui:SetAttribute(statusKey, "MissingModule")
+    local info = row(panel, "Module status", "MissingModule")
+    local description
+    for _, child in ipairs(info:GetChildren()) do
+        if child:IsA("TextLabel") and child.Text == "MissingModule" then description = child end
+    end
+    connect(gui:GetAttributeChangedSignal(statusKey), function()
+        if description then description.Text = tostring(gui:GetAttribute(statusKey)) end
+    end)
     return panel
 end
 local function keyControl(container, key, title, initial)
@@ -262,7 +272,6 @@ end
 
 local combat = section("Combat")
 local aim = feature(combat, "AimbotEnabled", "Aimbot")
-local aimStatus = row(aim, "Module status", "Waiting for the Aimbot module.")
 numberControl(aim, "AimbotFOV", "FOV radius", "Selection radius / screen pixels.", 120, 10, 600, 10)
 numberControl(aim, "AimbotSmoothness", "Smoothness", "Response smoothing / module setting.", 5, 1, 30, 1)
 choice(aim, "AimbotPart", "Target part", "Click to cycle the preferred body part.", {"Head", "HumanoidRootPart", "UpperTorso"})
@@ -275,7 +284,6 @@ toggle(aim, "AimbotShowFOV", "Show FOV", "Draw the selection circle when connect
 numberControl(aim, "AimbotMaxDistance", "Max distance", "Maximum target distance / studs.", 500, 50, 2000, 50)
 
 local silent = feature(combat, "SilentAimEnabled", "Silent Aim")
-local silentStatus = row(silent, "Module status", "Waiting for the Silent Aim module.")
 numberControl(silent, "SilentAimFOV", "FOV radius", "Selection radius / screen pixels.", 120, 10, 600, 10)
 numberControl(silent, "SilentAimHitChance", "Hit chance", "Requested hit chance / percent.", 100, 0, 100, 5)
 choice(silent, "SilentAimPart", "Target part", "Preferred body part.", {"Head", "HumanoidRootPart", "UpperTorso"})
@@ -291,18 +299,18 @@ local movement = section("Movement")
 local speed = feature(movement, "SpeedEnabled", "Speed")
 numberControl(speed, "SpeedValue", "Speed value", "Requested speed / studs per second.", 16, 1, 100, 1)
 local noclip = feature(movement, "NoclipEnabled", "Noclip")
-row(noclip, "Module pending", "Collision logic has not been connected.")
+row(noclip, "Collision control", "Disables collisions for your character; restores them when disabled.")
 
 local anti = feature(movement, "AntiAimEnabled", "Anti Aim")
-choice(anti, "AntiAimYawMode", "Yaw mode", "Rotation preset / module pending.", {"Static", "Spin", "Jitter"})
+choice(anti, "AntiAimYawMode", "Yaw mode", "Local character rotation; server effectiveness unverified.", {"Static", "Spin", "Jitter"})
 numberControl(anti, "AntiAimYawOffset", "Yaw offset", "Requested yaw offset / degrees.", 180, -180, 180, 15)
 numberControl(anti, "AntiAimSpinSpeed", "Spin speed", "Requested rotation / degrees per second.", 90, 0, 720, 15)
 numberControl(anti, "AntiAimJitter", "Jitter angle", "Requested jitter / degrees.", 45, 0, 180, 5)
-choice(anti, "AntiAimPitch", "Pitch", "Pitch preset / module pending.", {"None", "Up", "Down"})
+choice(anti, "AntiAimPitch", "Pitch", "Local neck pose when a standard Neck joint exists.", {"None", "Up", "Down"})
 
 local visual = section("Visual")
 local swing = feature(visual, "SwingAnimationEnabled", "Swing Animation")
-choice(swing, "SwingAnimationStyle", "Style", "Visual preset / animation module pending.", {"Classic", "Slash", "Stab", "Spin"})
+choice(swing, "SwingAnimationStyle", "Style", "Visual preset for a standard equipped Tool.", {"Classic", "Slash", "Stab", "Spin"})
 numberControl(swing, "SwingAnimationDuration", "Duration", "Swing duration / seconds.", 0.35, 0.1, 1, 0.05)
 numberControl(swing, "SwingAnimationStrength", "Strength", "Visual movement multiplier.", 1, 0.25, 2, 0.25)
 
@@ -316,11 +324,14 @@ numberControl(esp, "ESPMaxDistance", "Max distance", "Maximum display distance /
 local tracers = feature(visual, "TracersEnabled", "Tracers")
 choice(tracers, "TracerOrigin", "Tracer origin", "Click to cycle line origin.", {"Bottom", "Center", "Top"})
 
+toggle(tracers, "TracerTeamCheck", "Team check", "Skip teammates.", true)
+numberControl(tracers, "TracerMaxDistance", "Max distance", "Maximum tracer distance / studs.", 500, 50, 2000, 50)
+
 local thirdPerson = feature(visual, "ThirdPersonEnabled", "Third Person")
 numberControl(thirdPerson, "ThirdPersonDistance", "Camera distance", "Requested camera distance / studs.", 12, 2, 40, 1)
 numberControl(thirdPerson, "ThirdPersonShoulder", "Shoulder offset", "Horizontal camera offset / studs.", 0, -5, 5, 0.5)
 numberControl(thirdPerson, "ThirdPersonFOV", "Camera FOV", "Requested camera field of view / degrees.", 70, 40, 120, 5)
-toggle(thirdPerson, "ThirdPersonCollisionCheck", "Collision check", "Avoid camera clipping when connected.")
+toggle(thirdPerson, "ThirdPersonCollisionCheck", "Collision check", "Avoid camera clipping.", true)
 
 local settings = tabs.Settings.page
 local keyCard = card(settings, "Menu key", "Click the key, then press a keyboard key.", 76, 76)
@@ -432,44 +443,30 @@ gui.Destroying:Connect(function()
     for _, tween in pairs(activeTweens) do tween:Cancel() end
     table.clear(activeTweens)
 end)
--- Studio installation: a sibling folder named features with an aimbot ModuleScript.
--- A separate loader can also call require(aimbotModule).Bind(gui).
-gui:SetAttribute("AimbotModuleStatus", "MissingModule")
-local folder = script.Parent and script.Parent:FindFirstChild("features")
-local aimModule = folder and folder:FindFirstChild("aimbot")
-local statusText
-for _, child in ipairs(aimStatus:GetChildren()) do
-    if child:IsA("TextLabel") and child.Text == "Waiting for the Aimbot module." then
-        statusText = child
+-- Optional ModuleScript installation. loader.lua binds downloaded modules separately.
+local folder = script and script.Parent and script.Parent:FindFirstChild("features")
+local runtime
+if folder then
+    local source = folder:FindFirstChild("runtime")
+    if source and source:IsA("ModuleScript") then
+        local ok, result = pcall(require, source)
+        if ok then runtime = result else warn("Trust Hub runtime: " .. tostring(result)) end
+    end
+    local modules = {
+        {"aimbot", "Aimbot"}, {"silent_aim", "SilentAim"}, {"speed", "Speed"},
+        {"noclip", "Noclip"}, {"anti_aim", "AntiAim"}, {"third_person", "ThirdPerson"},
+        {"swing_animation", "SwingAnimation"}, {"esp", "ESP"}, {"tracers", "Tracers"},
+    }
+    for _, entry in ipairs(modules) do
+        local source = folder:FindFirstChild(entry[1])
+        if source and source:IsA("ModuleScript") then
+            local ok, result = pcall(function() return require(source).Bind(gui, runtime) end)
+            gui:SetAttribute(entry[2] .. "ModuleStatus", ok and "Loaded" or "LoadError")
+            if not ok then warn("Trust Hub " .. entry[1] .. ": " .. tostring(result)) end
+        end
     end
 end
-if aimModule and aimModule:IsA("ModuleScript") then
-    local ok, controller = pcall(function() return require(aimModule).Bind(gui) end)
-    gui:SetAttribute("AimbotModuleStatus", ok and "Loaded" or "LoadError")
-    if statusText then statusText.Text = ok and "Camera aiming loaded. Close menu to activate." or "Module failed to load; check Output." end
-    if not ok then warn("Trust Hub Aimbot: " .. tostring(controller)) end
-else
-    if statusText then statusText.Text = "Module not installed. A loader or ModuleScript setup is required." end
-end
-
-local silentModule = folder and folder:FindFirstChild("silent_aim")
-local silentStatusText
-for _, child in ipairs(silentStatus:GetChildren()) do
-    if child:IsA("TextLabel") and child.Text == "Waiting for the Silent Aim module." then silentStatusText = child end
-end
-gui:SetAttribute("SilentAimModuleStatus", "MissingModule")
-if silentModule and silentModule:IsA("ModuleScript") then
-    local ok, controller = pcall(function() return require(silentModule).Bind(gui) end)
-    gui:SetAttribute("SilentAimModuleStatus", ok and "Loaded" or "LoadError")
-    if silentStatusText then
-        silentStatusText.Text = ok and "Loaded. Close menu to activate."
-            or "Cannot load: executor APIs are required. Check Output."
-    end
-    if not ok then warn("Trust Hub Silent Aim: " .. tostring(controller)) end
-elseif silentStatusText then
-    silentStatusText.Text = "Module not installed. A compatible loader is required."
-end
-
 selectTab("Combat")
 window.Position = UDim2.fromScale(0.5, 0.53)
 setOpen(true)
+return gui
