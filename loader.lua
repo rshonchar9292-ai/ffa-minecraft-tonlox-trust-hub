@@ -1,5 +1,5 @@
 -- TRUST HUB loader. Downloads the fixed source revision below.
-local REVISION = "dbf0298f12d76389cb486aac1d32ef8a31b63566"
+local REVISION = "908f3a1f929aa5c0655eb126232c12cb3b11a06e"
 local BASE = "https://raw.githubusercontent.com/rshonchar9292-ai/ffa-minecraft-tonlox-trust-hub/" .. REVISION .. "/"
 assert(type(loadstring) == "function", "This loader requires a client environment with loadstring and HTTP support")
 
@@ -49,7 +49,7 @@ assert(typeof(gui) == "Instance" and gui:IsA("ScreenGui"), "UI did not return a 
 gui:SetAttribute("SourceRevision", REVISION)
 for _, entry in ipairs(entries) do
     local ok, controller = pcall(cache.modules[entry[1]].Bind, gui, cache.runtime)
-    gui:SetAttribute(entry[2] .. "ModuleStatus", ok and "Loaded" or "LoadError")
+    gui:SetAttribute(entry[2] .. "ModuleStatus", ok and "Loaded" or ("LoadError: " .. tostring(controller)))
     if not ok then
         gui:SetAttribute(entry[3], false)
         warn("Trust Hub " .. entry[1] .. ": " .. tostring(controller))
