@@ -216,7 +216,7 @@ local function feature(container, key, title)
     }, container)
     make("UIListLayout", {Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder}, wrapper)
-    local header, switch = toggle(wrapper, key, title, "RMB: settings / gameplay module not connected")
+    local header, switch = toggle(wrapper, key, title, title == "Aimbot" and "RMB: settings / see Module status" or "RMB: settings / gameplay module not connected")
     header.LayoutOrder = 0
     local hitArea = make("TextButton", {
         Name = "OpenSettings", Text = "", BackgroundTransparency = 1,
@@ -262,6 +262,7 @@ end
 
 local combat = section("Combat")
 local aim = feature(combat, "AimbotEnabled", "Aimbot")
+local aimStatus = row(aim, "Module status", "Waiting for the Aimbot module.")
 numberControl(aim, "AimbotFOV", "FOV radius", "Selection radius / screen pixels.", 120, 10, 600, 10)
 numberControl(aim, "AimbotSmoothness", "Smoothness", "Response smoothing / module setting.", 5, 1, 30, 1)
 choice(aim, "AimbotPart", "Target part", "Click to cycle the preferred body part.", {"Head", "HumanoidRootPart", "UpperTorso"})
@@ -364,6 +365,7 @@ local launcher = button(gui, "TRUST", UDim2.fromOffset(12, 12), UDim2.fromOffset
 local visibilityVersion = 0
 local function setOpen(value)
     opened = value
+    gui:SetAttribute("MenuOpen", value)
     if pendingFeatureBind then pendingFeatureBind.cancel(); pendingFeatureBind = nil end
     capturing = false
     refreshKey()
@@ -427,6 +429,26 @@ gui.Destroying:Connect(function()
     for _, tween in pairs(activeTweens) do tween:Cancel() end
     table.clear(activeTweens)
 end)
+-- Studio installation: a sibling folder named features with an aimbot ModuleScript.
+-- A separate loader can also call require(aimbotModule).Bind(gui).
+gui:SetAttribute("AimbotModuleStatus", "MissingModule")
+local folder = script.Parent and script.Parent:FindFirstChild("features")
+local aimModule = folder and folder:FindFirstChild("aimbot")
+local statusText
+for _, child in ipairs(aimStatus:GetChildren()) do
+    if child:IsA("TextLabel") and child.Text == "Waiting for the Aimbot module." then
+        statusText = child
+    end
+end
+if aimModule and aimModule:IsA("ModuleScript") then
+    local ok, controller = pcall(function() return require(aimModule).Bind(gui) end)
+    gui:SetAttribute("AimbotModuleStatus", ok and "Loaded" or "LoadError")
+    if statusText then statusText.Text = ok and "Camera aiming loaded. Close menu to activate." or "Module failed to load; check Output." end
+    if not ok then warn("Trust Hub Aimbot: " .. tostring(controller)) end
+else
+    if statusText then statusText.Text = "Module not installed. A loader or ModuleScript setup is required." end
+end
+
 selectTab("Combat")
 window.Position = UDim2.fromScale(0.5, 0.53)
 setOpen(true)
