@@ -6,9 +6,9 @@ Run `loader.lua` in a compatible client environment. The loader requires `loadst
 loadstring(game:HttpGet("https://raw.githubusercontent.com/rshonchar9292-ai/ffa-minecraft-tonlox-trust-hub/main/loader.lua"))()
 ```
 
-The loader fetches source revision `6e4ddb93a057aeab4ffd57039a73651b51d57b36`, compiles all files before replacing the menu, and reports each module's load status separately. Re-running the same loader reuses cached modules and destroys the previous menu's controllers.
+The loader fetches source revision `dbf0298f12d76389cb486aac1d32ef8a31b63566`, compiles all files before replacing the menu, and reports each module's load status separately. Re-running the same loader reuses cached modules and destroys the previous menu's controllers.
 
-- RightShift: open/close the menu. Change this in Settings.
+- F4: open/close the menu. Change this in Settings.
 - LMB on a feature: toggle it. RMB or the ... button: settings.
 - Every feature starts disabled.
 - Close the menu to activate Aimbot or Silent Aim. Aimbot defaults to holding RMB.
