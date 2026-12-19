@@ -12,6 +12,7 @@ local colors = {bg = Color3.fromRGB(16, 18, 26), card = Color3.fromRGB(25, 28, 4
     text = Color3.fromRGB(238, 240, 250), muted = Color3.fromRGB(144, 152, 176)}
 local connections, activeTweens, accentObjects = {}, {}, {}
 local alive, opened, capturing = true, true, false
+local pendingFeatureBind = nil
 
 local function make(kind, props, container)
     local object = Instance.new(kind)
@@ -134,7 +135,7 @@ for index, name in ipairs({"Combat", "Visual", "Movement", "Settings"}) do
         BackgroundTransparency = 1, Visible = false}, content)
     local heading = label(page, name, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 32), 24)
     heading.Font = Enum.Font.GothamBold
-    label(page, name == "Settings" and "Make the interface yours." or "Configure modules / UI only until connected.",
+    label(page, name == "Settings" and "Make the interface yours." or "LMB: toggle / RMB: settings / UI only.",
         UDim2.fromOffset(0, 36), UDim2.new(1, 0, 0, 24), 12, colors.muted)
     tabs[name] = {button = nav, title = title, indicator = indicator, page = page}
     connect(nav.Activated, function() selectTab(name) end)
@@ -178,6 +179,7 @@ local function toggle(container, key, title, description)
     connect(gui:GetAttributeChangedSignal(key), refresh)
     connect(logo:GetPropertyChangedSignal("TextColor3"), refresh)
     refresh()
+    return frame, control
 end
 local function numberControl(container, key, title, description, initial, minimum, maximum, step)
     gui:SetAttribute(key, initial)
@@ -187,7 +189,7 @@ local function numberControl(container, key, title, description, initial, minimu
     valueLabel.TextXAlignment = Enum.TextXAlignment.Center
     local plus = button(frame, "+", UDim2.new(1, -42, 0, 10), UDim2.fromOffset(28, 25))
     local function change(direction)
-        gui:SetAttribute(key, math.clamp(gui:GetAttribute(key) + direction * step, minimum, maximum))
+        gui:SetAttribute(key, math.round(math.clamp(gui:GetAttribute(key) + direction * step, minimum, maximum) * 1000) / 1000)
     end
     connect(minus.Activated, function() change(-1) end)
     connect(plus.Activated, function() change(1) end)
@@ -204,25 +206,94 @@ local function choice(container, key, title, description, options)
         control.Text = options[index]
     end)
 end
+-- Every feature owns a collapsed settings panel, opened by right-click.
+local function feature(container, key, title)
+    rowOrder += 1
+    local wrapper = make("Frame", {
+        Name = title, Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+        LayoutOrder = rowOrder,
+    }, container)
+    make("UIListLayout", {Padding = UDim.new(0, 6),
+        SortOrder = Enum.SortOrder.LayoutOrder}, wrapper)
+    local header, switch = toggle(wrapper, key, title, "RMB: settings / gameplay module not connected")
+    header.LayoutOrder = 0
+    local hitArea = make("TextButton", {
+        Name = "OpenSettings", Text = "", BackgroundTransparency = 1,
+        Size = UDim2.new(1, -116, 1, 0), ZIndex = 2,
+    }, header)
+    local gear = button(header, "...", UDim2.new(1, -111, 0, 10), UDim2.fromOffset(26, 25))
+    local panel = make("Frame", {
+        Name = "Settings", Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+        Visible = false, LayoutOrder = 1,
+    }, wrapper)
+    make("UIListLayout", {Padding = UDim.new(0, 6),
+        SortOrder = Enum.SortOrder.LayoutOrder}, panel)
+    make("UIPadding", {PaddingLeft = UDim.new(0, 8)}, panel)
+    local function flip()
+        panel.Visible = not panel.Visible
+        gear.Text = panel.Visible and "-" or "..."
+    end
+    connect(hitArea.MouseButton2Click, flip)
+    connect(switch.MouseButton2Click, flip)
+    connect(gear.MouseButton2Click, flip)
+    connect(gear.Activated, flip)
+    -- LMB on the feature name also toggles its enabled state.
+    connect(hitArea.Activated, function() gui:SetAttribute(key, not gui:GetAttribute(key)) end)
+    return panel
+end
+local function keyControl(container, key, title, initial)
+    gui:SetAttribute(key, initial)
+    local frame = row(container, title, "Click, then press a key or mouse button. Esc cancels.")
+    local control = button(frame, initial, UDim2.new(1, -144, 0, 10), UDim2.fromOffset(130, 25))
+    local function refresh() control.Text = gui:GetAttribute(key) end
+    connect(control.Activated, function()
+        if pendingFeatureBind then pendingFeatureBind.cancel() end
+        capturing = false
+        control.Text = "Press input..."
+        pendingFeatureBind = {
+            key = key,
+            cancel = refresh,
+        }
+    end)
+    connect(gui:GetAttributeChangedSignal(key), refresh)
+end
+
 local combat = section("Combat")
-row(combat, "No combat modules", "Combat features have not been added yet.")
+local aim = feature(combat, "AimbotEnabled", "Aimbot")
+numberControl(aim, "AimbotFOV", "FOV radius", "Selection radius / screen pixels.", 120, 10, 600, 10)
+numberControl(aim, "AimbotSmoothness", "Smoothness", "Response smoothing / module setting.", 5, 1, 30, 1)
+choice(aim, "AimbotPart", "Target part", "Click to cycle the preferred body part.", {"Head", "HumanoidRootPart", "UpperTorso"})
+choice(aim, "AimbotPriority", "Priority", "Click to cycle target priority.", {"Crosshair", "Nearest", "Lowest health"})
+keyControl(aim, "AimbotActivationKey", "Activation key", "MouseButton2")
+choice(aim, "AimbotActivationMode", "Activation", "Hold or toggle the activation input.", {"Hold", "Toggle"})
+toggle(aim, "AimbotTeamCheck", "Team check", "Skip teammates when connected.")
+toggle(aim, "AimbotWallCheck", "Wall check", "Require clear line of sight.")
+toggle(aim, "AimbotShowFOV", "Show FOV", "Draw the selection circle when connected.")
+numberControl(aim, "AimbotMaxDistance", "Max distance", "Maximum target distance / studs.", 500, 50, 2000, 50)
 
 local movement = section("Movement")
-toggle(movement, "SpeedEnabled", "Speed", "UI only / gameplay module not connected.")
-numberControl(movement, "SpeedValue", "Speed value", "Requested speed / studs per second.", 16, 1, 100, 1)
-toggle(movement, "NoclipEnabled", "Noclip", "UI only / gameplay module not connected.")
+local speed = feature(movement, "SpeedEnabled", "Speed")
+numberControl(speed, "SpeedValue", "Speed value", "Requested speed / studs per second.", 16, 1, 100, 1)
+local noclip = feature(movement, "NoclipEnabled", "Noclip")
+row(noclip, "Module pending", "Collision logic has not been connected.")
 
 local visual = section("Visual")
-toggle(visual, "SwingAnimationEnabled", "Swing Animation", "Sword swing animation / module not connected.")
-toggle(visual, "ESPEnabled", "ESP", "UI only / gameplay module not connected.")
-choice(visual, "ESPStyle", "ESP style", "Click to cycle drawing style.", {"Box", "Highlight", "Both"})
-toggle(visual, "ESPNames", "Names", "Show player names.")
-toggle(visual, "ESPHealth", "Health", "Show health information.")
-toggle(visual, "ESPDistance", "Distance", "Show distance information.")
-toggle(visual, "ESPTeamCheck", "Team check", "Skip teammates.")
-numberControl(visual, "ESPMaxDistance", "Max distance", "Maximum display distance / studs.", 500, 50, 2000, 50)
-toggle(visual, "TracersEnabled", "Tracers", "UI only / gameplay module not connected.")
-choice(visual, "TracerOrigin", "Tracer origin", "Click to cycle line origin.", {"Bottom", "Center", "Top"})
+local swing = feature(visual, "SwingAnimationEnabled", "Swing Animation")
+choice(swing, "SwingAnimationStyle", "Style", "Visual preset / animation module pending.", {"Classic", "Slash", "Stab", "Spin"})
+numberControl(swing, "SwingAnimationDuration", "Duration", "Swing duration / seconds.", 0.35, 0.1, 1, 0.05)
+numberControl(swing, "SwingAnimationStrength", "Strength", "Visual movement multiplier.", 1, 0.25, 2, 0.25)
+
+local esp = feature(visual, "ESPEnabled", "ESP")
+choice(esp, "ESPStyle", "ESP style", "Click to cycle drawing style.", {"Box", "Highlight", "Both"})
+toggle(esp, "ESPNames", "Names", "Show player names.")
+toggle(esp, "ESPHealth", "Health", "Show health information.")
+toggle(esp, "ESPDistance", "Distance", "Show distance information.")
+toggle(esp, "ESPTeamCheck", "Team check", "Skip teammates.")
+numberControl(esp, "ESPMaxDistance", "Max distance", "Maximum display distance / studs.", 500, 50, 2000, 50)
+local tracers = feature(visual, "TracersEnabled", "Tracers")
+choice(tracers, "TracerOrigin", "Tracer origin", "Click to cycle line origin.", {"Bottom", "Center", "Top"})
 
 local settings = tabs.Settings.page
 local keyCard = card(settings, "Menu key", "Click the key, then press a keyboard key.", 76, 76)
@@ -233,6 +304,7 @@ local function refreshKey()
 end
 refreshKey()
 connect(keyButton.Activated, function()
+    if pendingFeatureBind then pendingFeatureBind.cancel(); pendingFeatureBind = nil end
     capturing = not capturing
     refreshKey()
 end)
@@ -269,6 +341,7 @@ local launcher = button(gui, "TRUST", UDim2.fromOffset(12, 12), UDim2.fromOffset
 local visibilityVersion = 0
 local function setOpen(value)
     opened = value
+    if pendingFeatureBind then pendingFeatureBind.cancel(); pendingFeatureBind = nil end
     capturing = false
     refreshKey()
     visibilityVersion += 1
@@ -286,6 +359,29 @@ connect(close.Activated, function() setOpen(false) end)
 connect(launcher.Activated, function() setOpen(not opened) end)
 connect(UIS.InputBegan, function(input, processed)
     if UIS:GetFocusedTextBox() then return end
+    if pendingFeatureBind then
+        local pending = pendingFeatureBind
+        if input.KeyCode == Enum.KeyCode.Escape then
+            pendingFeatureBind = nil
+            pending.cancel()
+            return
+        end
+        if processed then return end
+        local name
+        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+            name = input.KeyCode.Name
+        elseif input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.MouseButton2
+            or input.UserInputType == Enum.UserInputType.MouseButton3 then
+            name = input.UserInputType.Name
+        end
+        if name then
+            pendingFeatureBind = nil
+            gui:SetAttribute(pending.key, name)
+            pending.cancel()
+        end
+        return
+    end
     if capturing then
         if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
         if input.KeyCode == Enum.KeyCode.Escape then capturing = false; refreshKey(); return end
@@ -297,7 +393,11 @@ connect(UIS.InputBegan, function(input, processed)
     end
     if not processed and input.KeyCode == config.key then setOpen(not opened) end
 end)
-connect(UIS.WindowFocusReleased, function() capturing = false; refreshKey() end)
+connect(UIS.WindowFocusReleased, function()
+    if pendingFeatureBind then pendingFeatureBind.cancel(); pendingFeatureBind = nil end
+    capturing = false
+    refreshKey()
+end)
 gui.Destroying:Connect(function()
     alive = false
     for _, connection in ipairs(connections) do connection:Disconnect() end
