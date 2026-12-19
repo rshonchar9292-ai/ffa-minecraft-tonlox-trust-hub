@@ -89,12 +89,12 @@ label(window, "H U B  /  INTERFACE", UDim2.fromOffset(25, 46), UDim2.fromOffset(
 label(window, "PERSONAL PANEL", UDim2.fromOffset(218, 25), UDim2.fromOffset(230, 22), 11, colors.muted)
 local close = button(window, "X", UDim2.new(1, -50, 0, 20), UDim2.fromOffset(30, 30))
 local sidebar = make("Frame", {Position = UDim2.fromOffset(16, 92),
-    Size = UDim2.fromOffset(174, 240), BackgroundTransparency = 1}, window)
+    Size = UDim2.fromOffset(174, 280), BackgroundTransparency = 1}, window)
 make("UIListLayout", {Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder}, sidebar)
 local footer = label(window, "", UDim2.fromOffset(24, 382), UDim2.fromOffset(175, 30), 11, colors.muted)
 local content = make("Frame", {Position = UDim2.fromOffset(212, 86),
     Size = UDim2.fromOffset(418, 324), BackgroundTransparency = 1}, window)
-local tabs, selected = {}, "Combat"
+local tabs, selected = {}, "Features"
 
 local function card(page, title, description, y, height)
     local frame = make("Frame", {Position = UDim2.fromOffset(0, y),
@@ -120,7 +120,7 @@ local function selectTab(name)
     animate(page, {Position = UDim2.fromOffset(0, 0), GroupTransparency = 0}, 0.24)
 end
 
-for index, name in ipairs({"Combat", "Visual", "Movement", "Settings"}) do
+for index, name in ipairs({"Features", "Combat", "Visual", "Movement", "Settings"}) do
     local nav = make("TextButton", {Size = UDim2.new(1, 0, 0, 46), LayoutOrder = index,
         Text = "", BackgroundColor3 = colors.bg, BorderSizePixel = 0, AutoButtonColor = false}, sidebar)
     corner(nav, 10)
@@ -204,15 +204,17 @@ local function choice(container, key, title, description, options)
         control.Text = options[index]
     end)
 end
-local combat = section("Combat")
+local combat = section("Features")
+local combatPage = section("Combat")
+row(combatPage, "KillAura moved", "Open Features to configure KillAura.")
 toggle(combat, "KillAuraEnabled", "KillAura", "UI only / gameplay module not connected.")
-numberControl(combat, "KillAuraRange", "Range", "Search radius / studs.", 8, 1, 30, 1)
+numberControl(combat, "KillAuraRangeBlocks", "Range / blocks", "Default: 3 blocks. Studs per block must be measured.", 3, 1, 6, 1)
 numberControl(combat, "KillAuraCPS", "Attack rate", "Requested attacks per second.", 8, 1, 20, 1)
 numberControl(combat, "KillAuraFOV", "Field of view", "Selection angle / degrees.", 180, 30, 360, 15)
 choice(combat, "KillAuraPriority", "Priority", "Click to cycle targeting priority.", {"Nearest", "Lowest health", "Crosshair"})
 choice(combat, "KillAuraMode", "Target mode", "Click to cycle target selection.", {"Single", "Switch", "Multi"})
 toggle(combat, "KillAuraTeamCheck", "Team check", "Skip teammates when connected.")
-toggle(combat, "KillAuraWallCheck", "Wall check", "Require clear line of sight.")
+toggle(combat, "KillAuraThroughWalls", "Through walls", "OFF: require line of sight. Gameplay module pending.")
 toggle(combat, "KillAuraWeaponCheck", "Weapon check", "Require an equipped weapon.")
 
 local movement = section("Movement")
@@ -314,6 +316,6 @@ gui.Destroying:Connect(function()
     for _, tween in pairs(activeTweens) do tween:Cancel() end
     table.clear(activeTweens)
 end)
-selectTab("Combat")
+selectTab("Features")
 window.Position = UDim2.fromScale(0.5, 0.53)
 setOpen(true)
