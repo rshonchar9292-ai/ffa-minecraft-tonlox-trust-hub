@@ -1,17 +1,12 @@
--- Configuration only; no gameplay behavior is implemented.
--- Keys match attributes on Players.LocalPlayer.PlayerGui.TrustHub.
--- A future loader must connect the UI to a gameplay implementation.
-return {
-    Id = "anti_aim",
-    Name = "Anti Aim",
-    Tab = "Movement",
-    Status = "ConfigurationOnly",
-    Attributes = {
-        AntiAimEnabled = false,
-        AntiAimYawMode = "Static",
-        AntiAimYawOffset = 180,
-        AntiAimSpinSpeed = 90,
-        AntiAimJitter = 45,
-        AntiAimPitch = "None",
-    },
-}
+-- Implementation shared by the feature runtime.
+local Feature = {}
+function Feature.Bind(gui, runtime)
+    if not runtime then
+        local folder = script and script.Parent
+        local module = folder and folder:FindFirstChild("runtime")
+        assert(module and module:IsA("ModuleScript"), "Install features/runtime as a ModuleScript or pass the runtime")
+        runtime = require(module)
+    end
+    return runtime.BindFeature(gui, "anti_aim")
+end
+return Feature
