@@ -166,8 +166,8 @@ local function row(container, title, description)
     label(frame, description, UDim2.fromOffset(14, 38), UDim2.new(1, -28, 0, 28), 11, colors.muted)
     return frame
 end
-local function toggle(container, key, title, description)
-    gui:SetAttribute(key, false)
+local function toggle(container, key, title, description, initial)
+    gui:SetAttribute(key, initial == true)
     local frame = row(container, title, description)
     local control = button(frame, "OFF", UDim2.new(1, -79, 0, 10), UDim2.fromOffset(65, 25))
     local function refresh()
@@ -269,8 +269,8 @@ choice(aim, "AimbotPart", "Target part", "Click to cycle the preferred body part
 choice(aim, "AimbotPriority", "Priority", "Click to cycle target priority.", {"Crosshair", "Nearest", "Lowest health"})
 keyControl(aim, "AimbotActivationKey", "Activation key", "MouseButton2")
 choice(aim, "AimbotActivationMode", "Activation", "Hold or toggle the activation input.", {"Hold", "Toggle"})
-toggle(aim, "AimbotTeamCheck", "Team check", "Skip teammates when connected.")
-toggle(aim, "AimbotWallCheck", "Wall check", "Require clear line of sight.")
+toggle(aim, "AimbotTeamCheck", "Team check", "Skip players on your team.", true)
+toggle(aim, "AimbotWallCheck", "Wall check", "Skip targets behind walls.", true)
 toggle(aim, "AimbotShowFOV", "Show FOV", "Draw the selection circle when connected.")
 numberControl(aim, "AimbotMaxDistance", "Max distance", "Maximum target distance / studs.", 500, 50, 2000, 50)
 
