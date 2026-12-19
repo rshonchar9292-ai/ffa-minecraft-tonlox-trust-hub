@@ -309,11 +309,6 @@ numberControl(anti, "AntiAimJitter", "Jitter angle", "Requested jitter / degrees
 choice(anti, "AntiAimPitch", "Pitch", "Local neck pose when a standard Neck joint exists.", {"None", "Up", "Down"})
 
 local visual = section("Visual")
-local swing = feature(visual, "SwingAnimationEnabled", "Swing Animation")
-choice(swing, "SwingAnimationStyle", "Style", "Visual preset for a standard equipped Tool.", {"Classic", "Slash", "Stab", "Spin"})
-numberControl(swing, "SwingAnimationDuration", "Duration", "Swing duration / seconds.", 0.35, 0.1, 1, 0.05)
-numberControl(swing, "SwingAnimationStrength", "Strength", "Visual movement multiplier.", 1, 0.25, 2, 0.25)
-
 local esp = feature(visual, "ESPEnabled", "ESP")
 choice(esp, "ESPStyle", "ESP style", "Click to cycle drawing style.", {"Box", "Highlight", "Both"})
 toggle(esp, "ESPNames", "Names", "Show player names.")
@@ -455,7 +450,7 @@ if folder then
     local modules = {
         {"aimbot", "Aimbot"}, {"silent_aim", "SilentAim"}, {"speed", "Speed"},
         {"noclip", "Noclip"}, {"anti_aim", "AntiAim"}, {"third_person", "ThirdPerson"},
-        {"swing_animation", "SwingAnimation"}, {"esp", "ESP"}, {"tracers", "Tracers"},
+        {"esp", "ESP"}, {"tracers", "Tracers"},
     }
     for _, entry in ipairs(modules) do
         local source = folder:FindFirstChild(entry[1])
