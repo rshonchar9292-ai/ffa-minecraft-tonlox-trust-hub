@@ -134,16 +134,105 @@ for index, name in ipairs({"Combat", "Visual", "Movement", "Settings"}) do
         BackgroundTransparency = 1, Visible = false}, content)
     local heading = label(page, name, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 32), 24)
     heading.Font = Enum.Font.GothamBold
-    label(page, name == "Settings" and "Make the interface yours." or "Your workspace. Ready for future modules.",
+    label(page, name == "Settings" and "Make the interface yours." or "Configure modules / UI only until connected.",
         UDim2.fromOffset(0, 36), UDim2.new(1, 0, 0, 24), 12, colors.muted)
     tabs[name] = {button = nav, title = title, indicator = indicator, page = page}
     connect(nav.Activated, function() selectTab(name) end)
 end
 
-for _, name in ipairs({"Combat", "Visual", "Movement"}) do
-    card(tabs[name].page, "Workspace ready", "Modules have not been connected yet.", 82, 86)
-    card(tabs[name].page, "Interface controls", "Change the accent, animations and menu key in Settings.", 180, 92)
+-- These attributes hold menu state; gameplay modules are not connected.
+local function section(name)
+    local scroll = make("ScrollingFrame", {
+        Name = "Controls", Position = UDim2.fromOffset(0, 76),
+        Size = UDim2.new(1, 0, 1, -76), BackgroundTransparency = 1,
+        BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.new(),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+    }, tabs[name].page)
+    tint(scroll, "ScrollBarImageColor3")
+    make("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, scroll)
+    make("UIPadding", {PaddingBottom = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}, scroll)
+    return scroll
 end
+local rowOrder = 0
+local function row(container, title, description)
+    rowOrder += 1
+    local frame = make("Frame", {Size = UDim2.new(1, 0, 0, 76),
+        BackgroundColor3 = colors.card, BorderSizePixel = 0, LayoutOrder = rowOrder}, container)
+    corner(frame, 10)
+    local heading = label(frame, title, UDim2.fromOffset(14, 10), UDim2.new(1, -162, 0, 22), 13)
+    heading.Font = Enum.Font.GothamMedium
+    label(frame, description, UDim2.fromOffset(14, 38), UDim2.new(1, -28, 0, 28), 11, colors.muted)
+    return frame
+end
+local function toggle(container, key, title, description)
+    gui:SetAttribute(key, false)
+    local frame = row(container, title, description)
+    local control = button(frame, "OFF", UDim2.new(1, -79, 0, 10), UDim2.fromOffset(65, 25))
+    local function refresh()
+        local enabled = gui:GetAttribute(key)
+        control.Text = enabled and "ON" or "OFF"
+        control.TextColor3 = enabled and accent or colors.muted
+    end
+    connect(control.Activated, function() gui:SetAttribute(key, not gui:GetAttribute(key)) end)
+    connect(gui:GetAttributeChangedSignal(key), refresh)
+    connect(logo:GetPropertyChangedSignal("TextColor3"), refresh)
+    refresh()
+end
+local function numberControl(container, key, title, description, initial, minimum, maximum, step)
+    gui:SetAttribute(key, initial)
+    local frame = row(container, title, description)
+    local minus = button(frame, "-", UDim2.new(1, -139, 0, 10), UDim2.fromOffset(28, 25))
+    local valueLabel = label(frame, tostring(initial), UDim2.new(1, -109, 0, 10), UDim2.fromOffset(61, 25), 12)
+    valueLabel.TextXAlignment = Enum.TextXAlignment.Center
+    local plus = button(frame, "+", UDim2.new(1, -42, 0, 10), UDim2.fromOffset(28, 25))
+    local function change(direction)
+        gui:SetAttribute(key, math.clamp(gui:GetAttribute(key) + direction * step, minimum, maximum))
+    end
+    connect(minus.Activated, function() change(-1) end)
+    connect(plus.Activated, function() change(1) end)
+    connect(gui:GetAttributeChangedSignal(key), function() valueLabel.Text = tostring(gui:GetAttribute(key)) end)
+end
+local function choice(container, key, title, description, options)
+    local index = 1
+    gui:SetAttribute(key, options[index])
+    local frame = row(container, title, description)
+    local control = button(frame, options[index], UDim2.new(1, -144, 0, 10), UDim2.fromOffset(130, 25))
+    connect(control.Activated, function()
+        index = index % #options + 1
+        gui:SetAttribute(key, options[index])
+        control.Text = options[index]
+    end)
+end
+local combat = section("Combat")
+toggle(combat, "KillAuraEnabled", "KillAura", "UI only / gameplay module not connected.")
+numberControl(combat, "KillAuraRange", "Range", "Search radius / studs.", 8, 1, 30, 1)
+numberControl(combat, "KillAuraCPS", "Attack rate", "Requested attacks per second.", 8, 1, 20, 1)
+numberControl(combat, "KillAuraFOV", "Field of view", "Selection angle / degrees.", 180, 30, 360, 15)
+choice(combat, "KillAuraPriority", "Priority", "Click to cycle targeting priority.", {"Nearest", "Lowest health", "Crosshair"})
+choice(combat, "KillAuraMode", "Target mode", "Click to cycle target selection.", {"Single", "Switch", "Multi"})
+toggle(combat, "KillAuraTeamCheck", "Team check", "Skip teammates when connected.")
+toggle(combat, "KillAuraWallCheck", "Wall check", "Require clear line of sight.")
+toggle(combat, "KillAuraWeaponCheck", "Weapon check", "Require an equipped weapon.")
+
+local movement = section("Movement")
+toggle(movement, "TargetAuraEnabled", "Target Aura", "UI only / gameplay module not connected.")
+numberControl(movement, "TargetAuraDistance", "Target distance", "Desired distance from target / studs.", 6, 1, 20, 1)
+toggle(movement, "SpeedEnabled", "Speed", "UI only / gameplay module not connected.")
+numberControl(movement, "SpeedValue", "Speed value", "Requested speed / studs per second.", 16, 1, 100, 1)
+toggle(movement, "NoclipEnabled", "Noclip", "UI only / gameplay module not connected.")
+
+local visual = section("Visual")
+toggle(visual, "TargetESPEnabled", "Target ESP", "Highlight selected target when connected.")
+toggle(visual, "ESPEnabled", "ESP", "UI only / gameplay module not connected.")
+choice(visual, "ESPStyle", "ESP style", "Click to cycle drawing style.", {"Box", "Highlight", "Both"})
+toggle(visual, "ESPNames", "Names", "Show player names.")
+toggle(visual, "ESPHealth", "Health", "Show health information.")
+toggle(visual, "ESPDistance", "Distance", "Show distance information.")
+toggle(visual, "ESPTeamCheck", "Team check", "Skip teammates.")
+numberControl(visual, "ESPMaxDistance", "Max distance", "Maximum display distance / studs.", 500, 50, 2000, 50)
+toggle(visual, "TracersEnabled", "Tracers", "UI only / gameplay module not connected.")
+choice(visual, "TracerOrigin", "Tracer origin", "Click to cycle line origin.", {"Bottom", "Center", "Top"})
 
 local settings = tabs.Settings.page
 local keyCard = card(settings, "Menu key", "Click the key, then press a keyboard key.", 76, 76)
